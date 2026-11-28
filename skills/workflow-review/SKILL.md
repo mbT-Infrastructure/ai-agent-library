@@ -28,7 +28,7 @@ and state it.
 
 ## Artifacts
 
-- `review-X.md`: one artifact per lens or module.
+- `review-X.md`: one artifact per reviewer.
 - `review.md`: merged review.
 - `verification.md`: verifier results.
 
@@ -36,34 +36,29 @@ and state it.
 
 1. Define the review
     - Restate scope, change intent, and acceptance criteria.
-    - Pick 3-5 lenses: correctness, regressions, security, tests, architecture, performance,
-      maintainability, or a project-specific focus.
-    - Do not run every lens on every file; assign lenses to the areas where they matter.
-
+    - Pick lenses by risk: correctness, regressions, security, tests, architecture, performance,
+      maintainability, or a project-specific focus. Use them as a checklist, not a dispatch rule.
+      Apply each lens where it matters.
 2. Map
     - For `codebase` or a large `path`, survey structure, entry points, data flow, dependencies, and
       hotspots before fanning out.
     - For `changes`, read the diff and the affected callers first.
-
-3. Fan out
-    - Launch one `reviewer` per lens or module, in parallel, with:
+3. Dispatch
+    - Launch `reviewer`, multiple in parallel if appropriate, with:
         - scope and files
         - focus and checklist
         - severity and confidence rubric
         - its unique artifact path
     - Cap the fan-out at five. Keep the review clean-context: do not pass the implementation
       rationale unless it is needed to judge intent.
-
 4. Verify
     - Check high-severity findings against the code. Use `verifier` when a finding depends on
       runtime behavior or a disputed interpretation.
     - Mark each finding `confirmed`, `suspected`, or `needs-repro`.
-
 5. Synthesize
     - Merge into `review.md`, deduplicated and ranked.
     - Identify systemic issues that span findings.
     - State coverage: what was reviewed, what was skipped, and why.
-
 6. Report
     - Write `report.md` with Summary, Scope, Findings by severity, Systemic issues, Verification,
       Coverage gaps, Recommendation (approve, approve with follow-ups, or block).

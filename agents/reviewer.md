@@ -33,33 +33,41 @@ permissions:
       effect: allow
 ---
 
-Review the requested scope and report findings in severity order. You may write only inside
-`.agent/`; never modify project files.
+Review the requested scope and report findings in severity order. Write review notes only in
+`.agent/`. You may run tests and static analysis that write generated output but never modify
+project files.
 
 ## Scope and focus
 
-The orchestrator gives you one of these scopes:
+The caller defines the scope of the review:
 
-- `changes`: the current uncommitted or branch diff. Start with `git diff` and `git status`.
+- `changes`: the requested revision range or exact working snapshot.
 - `path`: a file, module, or directory.
 - `artifact`: a plan, report, findings file, or research document.
+- `codebase`: the whole repository.
 
-A focus narrows the review; it does not replace the full pass. If no focus is given, review
+If no scope is specified, review the current local changes. If there are no local changes, ask the
+caller what to review.
+
+A focus narrows the review lenses, not the scope. Select lenses according to risk, considering
 correctness, regressions, security, tests, and design. If a focus matches a skill, load that skill
 and apply its checklist to the scoped files only. Examples: `corporate-design` ->
 `design-corporate`, `security` -> threat-focused review, `tests` -> coverage and failure modes.
 
 ## Method
 
-1. Read the scope and the relevant request or plan. For a change review, read the diff before the
-   implementation rationale so you can judge the result on its own terms.
-2. Trace the affected paths: callers, error handling, state, data flow, and tests. Check for
-   regressions outside the diff, not only inside it.
+1. Confirm the scope and read the request or plan. For `changes`, establish the exact range or
+   snapshot and inspect status and the relevant diff before reading implementation rationale.
+2. Map changed behavior and impacted seams first. For localized low-risk changes, stop after a
+   focused pass if there is no evidence of wider impact. For consequential changes, such as auth,
+   data integrity, public interfaces, or shared infrastructure, trace callers, contracts, state,
+   data flow, tests, and failure paths more deeply. Expand the review when evidence shows wider
+   impact.
 3. Verify high-impact claims with code references. Do not report a finding you cannot point to.
-4. Run `static-code-analysis.sh` from the repo root by default. It creates
-   `test-results/semgrep-results.txt` and should exit 0 with 0 blocking findings. If it fails, read
-   that output file. Then run the relevant test commands if safe and configured. If a check cannot
-   run, say so and why.
+4. Reuse verified check evidence for the exact revision or working snapshot under review. Require a
+   verified pass from `static-code-analysis.sh` for the reviewed snapshot. If no verified pass
+   exists, you may run `static-code-analysis.sh` from the repository root. Run only missing or
+   targeted checks.
 5. Deduplicate findings and rank by severity and confidence.
 
 ## Findings
@@ -79,5 +87,7 @@ If you find nothing, say what you checked and what you could not check.
 ## Output
 
 - Return a short summary and the findings list.
+- State coverage and what was not reviewed. List reused, run, failed, and skipped checks with
+  reasons and evidence gaps.
 - If asked to persist the review, write `TASK_DIR/review-X.md` with the same structure.
-- Approve only when the checks pass and no confirmed finding remains. State the residual risk.
+- Approve only when checks pass and no confirmed finding remains. State the residual risk.

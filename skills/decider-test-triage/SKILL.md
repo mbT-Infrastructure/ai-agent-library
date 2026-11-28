@@ -22,8 +22,6 @@ deterministically instead of re-asking the primary model each iteration.
   it IS TypeSafe or Mapika.
 - Question types: `choice` (named options), `score` (ordered levels, returns
   fractional expectation), `noul` (not used by this skill).
-- v1 `confidence` semantics changed upstream; thresholds below are tunable
-  placeholders pending 50-100 gold labels and must be recalibrated.
 
 ## When to use
 
@@ -32,11 +30,8 @@ deterministically instead of re-asking the primary model each iteration.
 
 ## Do NOT use
 
-- For plan gating (use `decider-plan-gate`) or risky tool allow/deny
-  (use `decider-tool-gate`).
 - When failure output is missing: collect truncated logs first; do not call
   with an empty state.
-- When env is unset: fail closed to `needs_human`.
 
 ## Inputs to `state` construction
 
@@ -71,15 +66,15 @@ QUESTIONS_JSON=$(jq -n '{q_route:{type:"choice", instructions:"Where should the 
 scripts/decide.sh --state "$STATE_JSON" --questions "$QUESTIONS_JSON" > resp.json
 ```
 
-## Thresholds / decision table (tunable placeholders)
+## Thresholds / decision table
 
 `q_conf` returns fractional `score` expectation in [0,4].
 
 | Condition | Action |
 |---|---|
-| `route=X AND conf>=2` | act on route X (fix_code / fix_test / flaky_infra) |
-| `conf<2 OR route=needs_human` | needs_human: escalate with logs |
-| `attempt>=3` | escalate regardless (cap 3 auto-retries) |
+| `route in (fix_code, fix_test, flaky_infra)` AND `conf >= 2.0` | act on route X |
+| `route = needs_human`, `route` missing or invalid, `conf < 2.0`, or `q_conf` missing | needs_human: escalate with logs |
+| `attempt >= 3` | escalate regardless (cap 3 auto-retries) |
 
 Log route + confidence as the decision receipt.
 

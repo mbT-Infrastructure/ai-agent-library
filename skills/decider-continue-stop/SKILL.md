@@ -24,8 +24,6 @@ escalate, preventing token burn on stalls and loops.
 - Question types: `choice` (named options); `score`/`noul` are not used by
   this skill (single-question call). `confidence` may be absent on some
   gateways — tolerate it.
-- v1 `confidence` semantics changed upstream; thresholds below are tunable
-  placeholders pending 50-100 gold labels and must be recalibrated.
 
 ## When to use
 
@@ -35,10 +33,7 @@ escalate, preventing token burn on stalls and loops.
 
 ## Do NOT use
 
-- For plan approval (use `decider-plan-gate`), tool allow/deny
-  (use `decider-tool-gate`), or failure routing (use `decider-test-triage`).
 - As the only stop condition: always combine with a hard step cap.
-- When env is unset: fail closed to `stop_and_report`.
 
 ## Inputs to `state` construction
 
@@ -70,13 +65,13 @@ QUESTIONS_JSON=$(jq -n '{q_next:{type:"choice", instructions:"Should the run con
 scripts/decide.sh --state "$STATE_JSON" --questions "$QUESTIONS_JSON" > resp.json
 ```
 
-## Thresholds / decision table (tunable placeholders)
+## Thresholds / decision table
 
 | Condition | Action |
 |---|---|
-| majority `choice` = X | act on X |
-| `confidence` present and `<0.5` | `verify_then_continue` (verify state, then re-ask) |
-| stall count `N>=3` (same result 3x) | `stop_and_report`, do not continue |
+| `confidence` present and `< 0.10` | `verify_then_continue` (verify state, then re-ask) |
+| otherwise | act on the returned `choice` |
+| stall count `>= 3` (same result 3x) | `stop_and_report`, overrides the rows above |
 
 Single-question call: the returned `choice` (plus `probabilities` if
 present) is the signal. Log choice + confidence/probabilities as receipt.

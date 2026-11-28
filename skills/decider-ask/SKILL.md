@@ -23,20 +23,16 @@ decider.
   it IS TypeSafe or Mapika.
 - Question types: `choice` (named options), `noul` ("yes/no" probability in
   [0,1]); `score` (ordered levels) is not used by this skill.
-- v1 `confidence` semantics changed upstream; thresholds below are tunable
-  placeholders pending 50-100 gold labels and must be recalibrated.
 
 ## When to use
 
-- For any other A-vs-B (or N-option) "which do you prefer" decision with
-  caller-defined options, when none of the 4 fixed skills fits.
+- For any A-vs-B (or N-option) "which do you prefer" decision with
+  caller-defined options, when none of fixed skills fits.
 - When the options, criteria, and context are supplied by the caller at
   call time (no fixed choice set lives in this skill).
 
 | If the decision is … | Use … |
 |---|---|
-| plan approval / risk gate | `decider-plan-gate` |
-| rm/migration/push/deploy/mass-edit gating | `decider-tool-gate` |
 | test-failure triage | `decider-test-triage` |
 | continue/stop/loop control | `decider-continue-stop` |
 | any other A-vs-B (or N-option) "which do you prefer" with caller-defined options | `decider-ask` (this skill) |
@@ -74,23 +70,13 @@ QUESTIONS_JSON=$(jq -n '{q_pick:{type:"choice", instructions:"Which option is pr
 scripts/decide.sh --state "$STATE_JSON" --questions "$QUESTIONS_JSON" > resp.json
 ```
 
-## Thresholds / decision table (tunable placeholders)
+## Thresholds / decision table
+
 
 | Condition | Action |
 |---|---|
-| highest-probability option, margin >= 0.05, `q_conf` absent or >= 0.5 | pick: take the winning option |
-| tie (Δp < 0.05) or missing fields | fail closed to ask/escalate, never silently pick |
-| `q_conf` present and < 0.5 | treat as toss-up: ask human |
-
-Cutoffs are tunable placeholders pending 50-100 gold-label recalibration.
-
-## Do NOT use
-
-- For plan approval (use `decider-plan-gate`); risky tool calls
-  (use `decider-tool-gate`); test triage (use `decider-test-triage`);
-  loop control (use `decider-continue-stop`).
-- As a substitute for opencode `permission: ask` — this skill informs the
-  choice; the permission system still enforces it.
+| `margin >= 0.05` AND (`q_conf` absent or `q_conf >= 0.50`) | pick: take the top option |
+| `margin < 0.05`, `q_conf < 0.50`, or `probabilities` missing or with fewer than two entries | ask/escalate, never silently pick |
 
 ## Fail-closed + error handling
 
