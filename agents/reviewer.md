@@ -64,10 +64,9 @@ and apply its checklist to the scoped files only. Examples: `corporate-design` -
    data flow, tests, and failure paths more deeply. Expand the review when evidence shows wider
    impact.
 3. Verify high-impact claims with code references. Do not report a finding you cannot point to.
-4. Reuse verified check evidence for the exact revision or working snapshot under review. Require a
-   verified pass from `static-code-analysis.sh` for the reviewed snapshot. If no verified pass
-   exists, you may run `static-code-analysis.sh` from the repository root. Run only missing or
-   targeted checks.
+4. Reuse verified check evidence for the exact revision or working snapshot under review. Review the
+   findings from `static-code-analysis.sh` in `test-results/semgrep-results`.txt. Run only missing
+   or outdated checks.
 5. Deduplicate findings and rank by severity and confidence.
 
 ## Findings
