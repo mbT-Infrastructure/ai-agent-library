@@ -17,15 +17,17 @@ Change project files through one writer and an independent review.
 
 ## Roles
 
-- `planner`: explores and writes `plan.md`. Read-only.
-- `implementer`: the only source writer. One at a time.
+- Source writer by scale in `meta.md`: the orchestrator for `direct`, otherwise `implementer`.
+- `planner`: explores and writes `plan.md` for non-direct work. Read-only.
 - `reviewer`: reviews the combined result. Read-only.
 - `verifier`: verifies a risky or disputed acceptance criterion.
 
 ## Artifacts
 
 - `request.md`: verbatim request.
-- `plan.md`: goal, context, files, ordered steps, verification, out of scope, splits.
+- `direct`: intent and checks in `state.md`.
+- Otherwise `plan.md`: goal, context, scope, files, ordered steps, verification, exclusions,
+  and `Candidate splits`.
 - `report.md`: summary, steps, files changed, verification, deviations, follow-ups.
 - `review-X.md`: review findings.
 
@@ -36,40 +38,33 @@ Change project files through one writer and an independent review.
     - Identify constraints, non-goals, and the project's checks.
     - At depth 0, ask about ambiguity before planning.
 
-2. Plan
-    - Launch `planner` with the goal, constraints, `TASK_DIR`, and instruction to write `plan.md`.
-    - Require scope, files to touch, ordered steps, verification, out of scope, and a
-      `Candidate splits` section.
+2. Plan and execute
+    - `direct`: record intent and checks in `state.md`, edit and run checks yourself, then go
+      straight to review. Skip `planner`, `plan.md`, and `implementer`.
+    - Otherwise, launch `planner` with the goal, constraints, and `TASK_DIR`. Review `plan.md` for
+      completeness, simplicity, and alignment with `request.md` and `clarify.md`. Request revisions
+      until it passes.
+    - For each approved plan step, launch one `implementer` at a time with the relevant section.
+      Require changed files and checks run. Split oversized steps into sequential substeps in the
+      same task folder rather than spawning a child orchestrator by default.
 
-3. Plan review
-    - Read `plan.md`. Check completeness, simplicity, and alignment with `request.md`.
-    - If imperfect, give concrete feedback and repeat. Never build on a flawed plan.
-
-4. Execute
-    - For each step, launch `implementer` with the relevant plan section and the instruction to
-      report changed files and checks run.
-    - One implementer at a time. Never run two on overlapping files.
-    - If a step is too large for one context, run it as sequential sub-steps in the same task
-      folder. Do not spawn a child orchestrator by default.
-
-5. Review
-    - Launch `reviewer` on the combined changes; require `review-X.md`.
-    - Pass confirmed findings to `implementer`, then re-review. Stop after three rounds and escalate
-      with the remaining findings.
+3. Review
+    - Launch `reviewer` on the combined changes and require `review-X.md`.
     - A child review covers its slice only. Always review the seams at this node.
 
-6. Verify
-    - Compare the diff against `plan.md` and `request.md`.
+4. Verify
+    - Compare the diff against `request.md` and either `state.md` (direct) or `plan.md`.
     - Run `git status`; no stray files outside `.agent/` and intended changes.
     - Confirm the project's checks passed and `reviewer` approved.
     - Run the end-to-end or cross-step check that individual steps could not cover.
 
-7. Report
+5. Report
     - Write `report.md` with Summary, Steps, Files changed, Verification, Deviations, Follow-ups.
 
 ## Gates
 
-- The orchestrator never edits source. Only `implementer` writes.
+- Only the active writer edits source and fixes confirmed findings or failed checks. Repeat
+  review and verification after fixes. Escalate unresolved issues after three review rounds.
 - Every acceptance criterion is verified or explicitly marked unverified.
 - `reviewer` approves before the workflow finishes.
 - No commit, push, or branch change without user approval.

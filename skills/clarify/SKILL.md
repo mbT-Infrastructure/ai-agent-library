@@ -43,5 +43,6 @@ user for anything you could look up yourself. Don't block on it: a running explo
 unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report. Ask
 the rest of the frontier now. The _decisions_ are the user's: put each to them and wait.
 
-The interview is done when the frontier is empty: every branch of the design tree visited, nothing
-left silently assumed. Mark `clarify.md` `confirmed` only after the user approves the read-back.
+Silently check the outcome against the request and answers. Reopen branches with
+material gaps, conflicts, or ambiguities. Mark `clarify.md` `confirmed` only when
+every branch is settled.
