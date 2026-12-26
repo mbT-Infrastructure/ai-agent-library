@@ -3,10 +3,12 @@ description: Interview the user into an agreed Spec.md
 agent: orchestrator
 ---
 
-Create or modify the specification in `Spec.md` according to the user's request. Load the
-`clarify` skill and use its clarification to make the `Spec.md` detailed and complete.
+Use `clarify` to confirm requirements. In `workflow-implement`, have the active writer
+(orchestrator for direct work, otherwise `implementer`) create or update a detailed `Spec.md`.
 
-Use `workflow-review` skill to review `Spec.md` for completeness, consistency, and testability, and
-resolve its findings.
+Have the independent read-only `reviewer` check completeness, consistency and testability during
+implementation review. Only if a separate merged report is required, run `workflow-review`
+at that stage on the written `Spec.md`. Return confirmed findings to the active writer.
+After fixes repeat review and verification, refreshing any merged `review.md`.
 
 Request:

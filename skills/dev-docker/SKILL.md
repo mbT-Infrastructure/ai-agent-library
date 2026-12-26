@@ -9,15 +9,15 @@ description:
 
 ## Container volumes
 
-| Path                                  | Purpose                     |
-| ------------------------------------- | --------------------------- |
-| `/dev/dri`                            | GPU / hardware acceleration |
-| `/media/###APP_NAME###/`              | App data                    |
-| `/media/proxychains/proxychains.conf` | Proxychains config          |
-| `/media/user/pulse-native-socket`     | Audio socket                |
-| `/media/user/.Xauthority`             | X auth                      |
-| `/tmp/.X11-unix`                      | X socket                    |
-| `/media/workdir`                      | Working directory           |
+| Path | Purpose |
+|---|---|
+| `/dev/dri` | GPU / hardware acceleration |
+| `/media/###APP_NAME###/` | App data |
+| `/media/proxychains/proxychains.conf` | Proxychains config |
+| `/media/user/pulse-native-socket` | Audio socket |
+| `/media/user/.Xauthority` | X auth |
+| `/tmp/.X11-unix` | X socket |
+| `/media/workdir` | Working directory |
 
 ## Docker buildx builders
 
@@ -36,7 +36,7 @@ Remote:
 ## Wake-on-LAN (WOL)
 
     docker inspect "${DOCKER_NETWORK:?}"
-    ip route | grep ###SUBNET###
+    ip route | grep --fixed-strings -- "${SUBNET:?}"
 
 Take the `br-????????????` interface, then:
 

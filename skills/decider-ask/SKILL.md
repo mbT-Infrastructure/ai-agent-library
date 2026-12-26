@@ -1,6 +1,6 @@
 ---
 name: decider-ask
-description: Decider general arbitrary A-vs-B preference choice gate. Call when you need to know which of two options prefer between caller-defined options A and B (extendable to N options) and get a calibrated pick in one forward pass. Use to choose between options A B general choice gate for any other preference decision.
+description: Pick a preference among 2+ caller-defined options in one pass, except test triage or loop control.
 compatibility: Requires bash, curl, jq; env AI_API_URL, AI_API_KEY, optional AI_DECIDER_MODEL (default decider)
 license: Apache-2.0
 metadata:
@@ -62,21 +62,29 @@ uses 1-2).
 - `q_conf` (`noul`, OPTIONAL): `instructions: "Is the preferred option
   clearly better (vs toss-up)?"`, for confidence signal.
 
-`jq -n` snippet (run from this skill root):
+From this skill root, supply the caller's option map as `OPTIONS_JSON`. Stop on any error.
 
 ```bash
-STATE_JSON=$(jq -n --arg a "$OPT_A" --arg b "$OPT_B" --arg ctx "$CONTEXT" '{options:{A:$a,B:$b}, context:$ctx}')
-QUESTIONS_JSON=$(jq -n '{q_pick:{type:"choice", instructions:"Which option is preferred given the state?", criteria:{A:"<meaning of A>", B:"<meaning of B>"}}, q_conf:{type:"noul", instructions:"Is the preferred option clearly better (vs toss-up)?"}}')
+set -e
+STATE_JSON=$(jq -en --argjson opts "$OPTIONS_JSON" --arg ctx "$CONTEXT" \
+  --arg goal "$GOAL" --arg limits "$CONSTRAINTS" --arg evidence "$EVIDENCE" '
+  $opts | select(type=="object" and length>=2 and all(.[]; type=="string" and length>0))
+  | {options:., context:$ctx, goal:$goal, constraints:$limits, evidence:$evidence}')
+QUESTIONS_JSON=$(jq -n --argjson state "$STATE_JSON" '
+  {q_pick:{type:"choice", instructions:"Which option is preferred given the state?", criteria:$state.options},
+   q_conf:{type:"noul", instructions:"Is the preferred option clearly better (vs toss-up)?"}}')
 scripts/decide.sh --state "$STATE_JSON" --questions "$QUESTIONS_JSON" > resp.json
 ```
 
 ## Thresholds / decision table
 
+Margin = highest probability minus runner-up. Require one numeric probability in [0,1] per
+option, totaling 1 within rounding error. Reject malformed data.
 
 | Condition | Action |
 |---|---|
 | `margin >= 0.05` AND (`q_conf` absent or `q_conf >= 0.50`) | pick: take the top option |
-| `margin < 0.05`, `q_conf < 0.50`, or `probabilities` missing or with fewer than two entries | ask/escalate, never silently pick |
+| otherwise, including missing or invalid probabilities or invalid confidence | ask/escalate, never silently pick |
 
 ## Fail-closed + error handling
 
@@ -84,17 +92,46 @@ scripts/decide.sh --state "$STATE_JSON" --questions "$QUESTIONS_JSON" > resp.jso
   (`: "${AI_API_URL:?...}"` / `: "${AI_API_KEY:?...}"`) — treat as
   ask/escalate, do not pick.
 - 401: bad/missing key, do NOT retry. 422: fix `criteria`/schema, no retry.
-  429: back off. 529/5xx: already retried once via curl flags; escalate this
-  call. Errors print `Bearer <redacted>`, never the key.
+  429: back off. Transport owns retries. Escalate on final 5xx.
+  Errors print `Bearer <redacted>`, never the key.
 - Never `echo $AI_API_KEY`, never `set -x` with the key in env, never write
   the key to disk, logs, or SKILL.md. Endpoint is always
   `${AI_API_URL%/}/systemone` (strip trailing slash, no `/v1`).
 
 ## Worked parse example
 
+Normalize `resp.json` to `RESULT_JSON` with `probabilities` keyed by option and optional numeric
+`q_conf` (local convention). Preserve original number literals without jq or float conversion.
+This Python 3 example supports up to 36 decimal places. On any failure, including unavailable
+Python or lossy normalization, ask/escalate. Use only a successful result.
+
 ```bash
-# (response already in resp.json from the call above)
-PICK=$(jq -e -r '.answers.q_pick.choice' resp.json)
-jq -e '.answers.q_pick.probabilities' resp.json
-echo "pick=$PICK"
+OPTIONS_JSON="$OPTIONS_JSON" RESULT_JSON="$RESULT_JSON" python3 - <<'PY'
+import json, os
+from decimal import Decimal, getcontext
+
+getcontext().prec = 48  # 36 fractional places plus room to sum all options in 32 KiB
+def unique(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise SystemExit(4)
+    return obj
+
+def probability(x):
+    return isinstance(x, Decimal) and 0 <= x <= 1 and x.as_tuple().exponent >= -36
+
+opts = json.loads(os.environ["OPTIONS_JSON"], object_pairs_hook=unique)
+result = json.loads(os.environ["RESULT_JSON"], parse_float=Decimal, parse_int=Decimal,
+                    object_pairs_hook=unique)
+p = result["probabilities"]
+conf = result.get("q_conf", Decimal(1))
+if not (len(opts) >= 2 and p.keys() == opts.keys() and all(map(probability, p.values()))
+        and abs(sum(p.values()) - 1) <= Decimal("1e-12")
+        and probability(conf) and conf >= Decimal("0.50")):
+    raise SystemExit(4)
+first, second = sorted(p, key=p.get, reverse=True)[:2]
+if p[first] - p[second] < Decimal("0.05"):
+    raise SystemExit(4)
+print(first)
+PY
 ```

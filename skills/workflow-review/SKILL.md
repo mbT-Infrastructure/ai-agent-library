@@ -22,9 +22,9 @@ Accept one of:
 - `path`: a file, module, or directory.
 - `codebase`: whole repository.
 
-A focus such as `security` or `tests` narrows the lenses; it does not replace the scope. If the
-scope is ambiguous, ask at depth 0. Otherwise choose the narrowest scope that answers the request
-and state it.
+A focus such as `security` or `tests` narrows the lenses, not the scope. Default to local changes.
+If clean without scope or if ambiguous, ask at depth 0 or refer to the parent. Use `codebase` only
+on explicit request. The orchestrator dispatches, `reviewer` inspects.
 
 ## Artifacts
 
@@ -52,7 +52,8 @@ and state it.
     - Cap the fan-out at five. Keep the review clean-context: do not pass the implementation
       rationale unless it is needed to judge intent.
 4. Verify
-    - Check high-severity findings against the code. Use `verifier` when a finding depends on
+    - Read full reviews, requesting full results for failed or inaccessible writes.
+    - Check critical and high findings against the code. Use `verifier` when a finding depends on
       runtime behavior or a disputed interpretation.
     - Mark each finding `confirmed`, `suspected`, or `needs-repro`.
 5. Synthesize
@@ -60,8 +61,8 @@ and state it.
     - Identify systemic issues that span findings.
     - State coverage: what was reviewed, what was skipped, and why.
 6. Report
-    - Write `report.md` with Summary, Scope, Findings by severity, Systemic issues, Verification,
-      Coverage gaps, Recommendation (approve, approve with follow-ups, or block).
+    - Write self-contained `report.md` with Summary, Scope, Findings by severity, Systemic issues,
+      Verification, Coverage gaps, Recommendation (approve, approve with follow-ups, or block).
 
 ## Gates
 
@@ -69,4 +70,4 @@ and state it.
 - Every finding has `path:line`, evidence, impact, and status.
 - The review states its scope and coverage gaps.
 - A clean review is not an exhaustive review; say what was not checked.
-- Approval requires the project's checks to pass and no confirmed high-severity finding to remain.
+- Both approval variants require passing project checks and zero confirmed findings at any severity.

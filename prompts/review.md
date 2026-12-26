@@ -1,8 +1,8 @@
 ---
 description: Deep review of changes, the codebase, or a module.
-agent: reviewer
+agent: orchestrator
 ---
 
-Load the `workflow-review` skill and execute it for the scope and focus stated below. If no
-scope is given use `changes`, or if no changes the whole codebase. If no focus is given review
-without specific focus.
+Run `workflow-review` and dispatch `reviewer` for the requested scope and focus. Default to
+local changes with no specific focus. If clean without scope, ask what to review. Use `codebase`
+only on explicit request. Any approval requires passing checks and zero confirmed findings.

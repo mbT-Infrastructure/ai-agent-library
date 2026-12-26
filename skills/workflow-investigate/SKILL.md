@@ -7,12 +7,7 @@ description: >-
 
 # Workflow: Investigate
 
-Build an evidence-based explanation. Do not change code or present a guess as a conclusion.
-
-## Use when
-
-- The request is to understand, explain, trace, or diagnose.
-- The issue is not yet a confirmed defect and not primarily external research.
+Explain, trace or diagnose unconfirmed behavior, not primarily external research. Never change code or present guesses as conclusions.
 
 ## Artifacts
 

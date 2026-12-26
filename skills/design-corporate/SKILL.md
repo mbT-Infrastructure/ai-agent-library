@@ -25,8 +25,8 @@ description:
    orange button on the page, max. **one CTA per view**.
 5. **Links use `--cd-link` / `--cd-link-hover`, never RAL 2004.**
 6. **Dynamic color / `ColorScheme.fromSeed()` is forbidden.** The tokens are the scheme.
-7. RAL 7016 appears on hero/brand surfaces and `surface-container-highest` (dark) only — never as a
-   page or card background.
+7. RAL 7016 is structural only: hero/brand surfaces and dark `surface-container-highest`
+   for elevated cards and sheets. Never use it as a page background or behind body content.
 8. Status colors stay tinted background + dark text; warning is yellow/amber, never orange.
 9. **Signal Blue is info only** (RAL 5005, `info` family) — never a button, nav item or accent.
 
@@ -53,139 +53,34 @@ CSS variable names are included so `var()` can be emitted without opening `token
 | `info` / `on-info`            | `#005387` / `#F1F0EA`         | `#AAD4EE` / `#092434` | neutral hints, tips (signal blue, ral 5005) | `--cd-info` / `--cd-on-info`                                                 |
 | `link` / `link-hover`         | `#954216` / `#723615`         | `#FF8A3D` / `#EBBEA5` | text links on body surfaces                 | `--cd-link` / `--cd-link-hover`                                              |
 | `surface` / `on-surface`      | `#FFFFFF` / `#0A0A0A`         | `#131516` / `#F1F0EA` | backgrounds / text                          | `--md-sys-color-surface` / `--md-sys-color-on-surface`                       |
-| `surface-container-highest`   | `#E1E3E5`                     | `#383E42`             | elevated cards, sheets                      | `--md-sys-color-surface-container-highest`                                   |
+| `surface-container-highest`   | `#E1E3E5`                     | `#383E42`             | elevated card and sheet structure           | `--md-sys-color-surface-container-highest`                                   |
 | `surface-variant` / `on-`     | `#F1F0EA` / `#606A71`         | `#212426` / `#A2AAAF` | input fills, secondary text                 | `--md-sys-color-surface-variant` / `--md-sys-color-on-surface-variant`       |
 | `outline` / `outline-variant` | `#7D8991` / `#E1E3E5`         | — / `#3A3F42`         | input borders / decorative lines            | `--md-sys-color-outline` / `--md-sys-color-outline-variant`                  |
 | `error` / `on-error`          | `#A33030` / `#F1F0EA`         | `#F59A9A` / `#3A1A1A` | error states                                | `--md-sys-color-error` / `--md-sys-color-on-error`                           |
 | `inverse-*`                   | snackbars, tooltips (defined) |                       |                                             | `--md-sys-color-inverse-surface` / `--md-sys-color-inverse-on-surface`       |
 
-## Recipes
-
-**Web (Svelte / `@material/web`)** — one file, minimal:
-
-```svelte
-<script lang="ts">
-    import '@material/web/button/filled-button.js';
-    import '@material/web/button/text-button.js';
-    import '@material/web/card/elevated-card.js';
-    import '@material/web/textfield/outlined-text-field.js';
-    import { theme, toggleTheme } from '@corporate-design/theme.ts';
-</script>
-
-<!-- why: primary is the black action color; orange is reserved for the CTA -->
-<md-filled-button>Save</md-filled-button>
-<!-- why: low-emphasis action stays on-surface, never orange -->
-<md-text-button>Cancel</md-text-button>
-<!-- why: the one orange CTA — tertiary container, black on-tertiary label -->
-<md-filled-button class="cta">Continue</md-filled-button>
-<!-- why: elevated card on the white page; RAL 7016 is never a card background -->
-<md-elevated-card class="card">
-    <h2 class="card-title">Title</h2>
-    <p class="card-body">Supporting text.</p>
-</md-elevated-card>
-<!-- why: outlined field; @material/web reads the outline and surface tokens itself -->
-<md-outlined-text-field label="Email" type="email"></md-outlined-text-field>
-<!-- why: tinted container + dark text; warning is amber, never orange -->
-<span class="badge success">Online</span> <span class="badge warning">Degraded</span> <span class="badge error">Failed</span> <span class="badge info">Info</span>
-<!-- why: active nav is one of orange's three jobs; black text on orange -->
-<a href="/" class="nav-item" aria-current="page">Home</a>
-<a href="/reports" class="nav-item">Reports</a>
-<!-- why: the store persists data-theme; the label follows the live state -->
-<button class="theme-toggle" onclick={toggleTheme}>{$theme === 'light' ? 'Dark mode' : 'Light mode'}</button>
-<style>
-    .cta { --md-filled-button-container-color: var(--md-sys-color-tertiary); --md-filled-button-label-text-color: var(--md-sys-color-on-tertiary); }
-    .card { padding: 16px; }
-    .card-title { font: var(--md-sys-typescale-title-medium); color: var(--md-sys-color-on-surface); }
-    .card-body { font: var(--md-sys-typescale-body-medium); color: var(--md-sys-color-on-surface-variant); }
-    .badge { padding: 2px 10px; border-radius: var(--md-sys-shape-corner-full); font: var(--md-sys-typescale-label-small); }
-    .success { background: var(--cd-success-container); color: var(--cd-on-success-container); }
-    .warning { background: var(--cd-warning-container); color: var(--cd-on-warning-container); }
-    .error { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
-    .info { background: var(--cd-info-container); color: var(--cd-on-info-container); }
-    .nav-item { padding: 8px 12px; border-radius: var(--md-sys-shape-corner-full); color: var(--md-sys-color-on-surface-variant); text-decoration: none; }
-    .nav-item[aria-current="page"] { background: var(--md-sys-color-tertiary); color: var(--md-sys-color-on-tertiary); }
-    .theme-toggle { border: 0; background: none; color: var(--md-sys-color-primary); cursor: pointer; }
-</style>
-```
-
-**Compose (Jetpack Compose Material 3)**:
-
-```kotlin
-// why: one wrapper applies CdLightColors/CdDarkColors, CdTypography and CdShapes
-CdTheme {
-    AppNavHost()
-}
-// why: the single orange CTA; onTertiary is black, never white
-Button(
-    onClick = { save() },
-    colors = ButtonDefaults.buttonColors(
-        containerColor = MaterialTheme.colorScheme.tertiary,
-        contentColor = MaterialTheme.colorScheme.onTertiary,
-    ),
-) {
-    Text("Continue")
-}
-// why: status/link colors are outside ColorScheme; tinted container + dark text
-val cd = cdSemanticColors()
-Surface(color = cd.successContainer, contentColor = cd.onSuccessContainer, shape = RoundedCornerShape(50)) {
-    Text("Online", style = MaterialTheme.typography.labelSmall)
-}
-```
-
-## Setup
-
-`+layout.svelte` — import the tokens once and initialise the theme store:
-
-```svelte
-<script>
-    import '@corporate-design/tokens.css';
-    import { initTheme } from '@corporate-design/theme.ts';
-    initTheme();
-</script>
-
-<slot />
-```
-
-No flash of light theme — inline script at the end of `<head>` in `app.html`:
-
-```html
-<script>
-    const t = localStorage.getItem("cd-theme");
-    document.documentElement.dataset.theme =
-        t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)
-            ? "dark"
-            : "light";
-</script>
-```
-
-```bash
-npm install @material/web
-```
-
-Android — copy the five generated files, adjust `package`, then wrap the app with `CdTheme`:
-
-```bash
-cp android/CdColor.kt android/CdType.kt android/CdShape.kt android/CdSemantic.kt android/CdTheme.kt \
-    app/src/main/kotlin/<your-package>/corporatedesign/
-```
-
-Long version:
-<https://github.com/mbT-Solutions/corporate-design/blob/main/Readme.md#android-jetpack-compose-material-3>
+Read references/web.md for web or references/compose.md for Android setup and recipes.
 
 ## Progressive disclosure
 
 The tables above cover ~95% of cases. Read `tokens.css` only for roles not listed here; read
 `tokens.json` only when changing token values. Never edit `tokens.css` or `android/*.kt` by hand —
-they are generated by `generate.py`; run `python3 generate.py` and commit all outputs together.
+run `python3 generate.py` and keep all outputs together. Generation is not commit consent.
+Commit all outputs together only if planned and explicitly approved by the user.
 
 ## Checklist before finishing
 
+Check each view manually in both themes. The script does not replace these checks.
+
 - [ ] No hardcoded hex/rgb/`Color(0x…)` outside the design-system files (`tokens.css`, `theme.ts`,
       `*.tokens.*`, `Cd*.kt`).
-- [ ] Colors only via `var(--md-sys-color-*)`, `var(--cd-*)` or `MaterialTheme.colorScheme`.
+- [ ] Web: `var(--md-sys-color-*)` or `var(--cd-*)`. Compose inside `CdTheme`:
+      `MaterialTheme.colorScheme` or, for semantic colors outside `ColorScheme`,
+      `cdSemanticColors()` or `LocalCdSemanticColors.current`.
 - [ ] At most one orange CTA per view; orange used only for CTA, active nav, chart highlight.
 - [ ] Contrast pairs from the role table; text on orange is black.
-- [ ] Page surface is white in light mode; no RAL 7016 page or card backgrounds.
+- [ ] White light-mode page. RAL 7016 only for hero/brand or dark elevated card and sheet
+      structure, never the page or behind body content.
 - [ ] `bash skills/design-corporate/scripts/check-design.sh <changed files>` passes.
 
 ## Sources

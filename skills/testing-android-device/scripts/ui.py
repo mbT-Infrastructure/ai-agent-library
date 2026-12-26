@@ -2,7 +2,7 @@
 """Label-addressed UI actions on an Android device over adb.
 
 One stdlib-only file that keeps the node line format and stdout/stderr contract of the two
-superseded scripts. A dump is trusted because uiautomator wrote it; parse FILE trusts the caller.
+superseded scripts. XML from devices, files and stdin must not contain a DTD.
 """
 import argparse
 import collections
@@ -12,11 +12,14 @@ import re
 import shlex
 import shutil
 import signal
-import subprocess
+# Only used to run the operator-selected, trusted ADB command without a host shell.
+import subprocess  # nosemgrep: gitlab.bandit.B404
 import sys
 import time
 import uuid
-import xml.etree.ElementTree as ElementTree  # nosemgrep: trusted device dump
+# All XML goes through parse_xml, which rejects DTDs before entity declarations.
+# nosemgrep: gitlab.bandit.B313.B314.B315.B316.B318.B319.B320.B405.B406.B407.B408.B409.B410
+from xml.etree import ElementTree  # nosemgrep: python.lang.security.use-defused-xml.use-defused-xml
 
 EXIT_SUCCESS, EXIT_ERROR = 0, 1
 EXIT_DEPENDENCY, EXIT_ARGUMENT = 10, 13
@@ -124,11 +127,26 @@ def select(root, match=None, everything=False, clickable=False):
             yield node
 
 
+class DumpTreeBuilder(ElementTree.TreeBuilder):
+    """Reject DTDs before the parser processes entity declarations."""
+
+    def doctype(self, *args):
+        raise ElementTree.ParseError("DOCTYPE is not allowed")
+
+
 def parse_xml(text):
     """Return the root element of a dump, ignoring everything after "</hierarchy>"."""
     end = text.rfind(END)
     try:
-        return ElementTree.fromstring(text if end < 0 else text[:end + len(END)])  # nosemgrep
+        # Use the DTD-rejecting target for every document instead of the default parser.
+        # nosemgrep: gitlab.bandit.B313.B314.B315.B316.B318.B319.B320.B405.B406.B407.B408.B409.B410
+        parser = ElementTree.XMLParser(target=DumpTreeBuilder())  # nosemgrep: gitlab.bandit.B314
+        # Pure Python ElementTree only calls target.doctype for external identifiers.
+        if hasattr(parser, "parser"):
+            parser.parser.StartDoctypeDeclHandler = parser.target.doctype
+        # nosemgrep: gitlab.bandit.B313.B314.B315.B316.B318.B319.B320.B405.B406.B407.B408.B409.B410
+        return ElementTree.fromstring(  # nosemgrep: gitlab.bandit.B314
+            text if end < 0 else text[:end + len(END)], parser=parser)
     except ElementTree.ParseError as error:
         raise Failure(EXIT_ERROR, f"invalid XML: {error}") from None
 
@@ -262,6 +280,9 @@ class Device:
     def run(self, arguments, timeout=30):
         command = list(self.command) + (["-s", self.serial] if self.serial else [])
         try:
+            # ADB receives argv directly. Remote shell arguments are generated paths,
+            # numbers or text quoted by remote_text.
+# nosemgrep:python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
             result = subprocess.run(command + arguments, capture_output=True, text=True,
                                     encoding="utf-8", errors="replace", timeout=timeout)
         except subprocess.TimeoutExpired:

@@ -4,9 +4,10 @@ description: Prepare handoff to a fresh session
 
 Prepare a handoff so a fresh session can continue the work.
 
-- Bring every artifact in the task dir up to date.
-- Update `TASK_DIR/state.md` so it contains the done steps, the in-flight step, open questions and
-  pending decisions, unpassed gates, and the next action with links to artifacts.
+- Preserve verbatim inputs and link child reports unchanged. Flag stale evidence.
+- Only the owning parent updates `TASK_DIR/state.md` with completed steps, the in-flight step,
+  open questions, pending decisions, unpassed gates and the next action with artifact links.
+  Children update only assigned artifacts and send blockers and status to the parent.
 
 This session will end after the handoff.
 

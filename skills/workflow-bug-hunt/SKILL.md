@@ -28,10 +28,11 @@ Produce a ranked, evidence-backed list of defects. Do not fix them in this workf
 
 2. Map
     - Survey entry points, trust boundaries, state transitions, error handling, and dependencies.
-    - Pick 3-5 high-risk areas. Do not try to cover everything equally.
+    - Direct: one bounded area. Assisted: 1-2 specialists. Orchestrated: 3-5 independent high-risk
+      areas only when broader coverage justifies the cost. Prioritize risk over equal coverage.
 
 3. Fan out
-    - Launch one `bug-hunter` per independent area, in parallel, with:
+    - Work directly or launch one `bug-hunter` per independent area, in parallel, with:
         - objective and files in scope
         - hypotheses to test
         - output format and severity rubric
@@ -40,7 +41,8 @@ Produce a ranked, evidence-backed list of defects. Do not fix them in this workf
       leaves a real gap.
 
 4. Verify
-    - Reproduce or trace each high-severity candidate. Use `verifier` when evidence is contested.
+    - Read full findings, requesting full results for failed or inaccessible writes.
+    - Reproduce or trace each critical and high candidate. Use `verifier` when evidence is contested.
     - Drop candidates that cannot be supported. Mark the rest `confirmed`, `suspected`, or
       `needs-repro`.
     - Deduplicate findings that share a root cause.
@@ -51,8 +53,8 @@ Produce a ranked, evidence-backed list of defects. Do not fix them in this workf
     - Include a coverage statement: what was inspected, what was not, and where confidence is low.
 
 6. Report
-    - Write `report.md` with Summary, Scope, Findings count by severity, Top findings, Verification,
-      Coverage gaps, Recommended next step.
+    - Write self-contained `report.md` with Summary, Scope, Findings count by severity, Top findings,
+      Verification, Coverage gaps, Recommended next step.
     - Do not include fixes as if they were implemented.
 
 ## Severity
@@ -64,7 +66,7 @@ Produce a ranked, evidence-backed list of defects. Do not fix them in this workf
 
 ## Gates
 
-- No source changes.
+- No source changes or proposed fixes.
 - Every finding has `path:line`, evidence, impact, and status.
 - Confirmed and suspected findings are separated.
 - No duplicate IDs; no two artifacts claim the same finding without a cross-reference.

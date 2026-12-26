@@ -5,8 +5,7 @@ agent: planner
 
 Summarize the current state of this project so I can start working quickly.
 
-Be factual. Only report what you find in files, git, and configs. Don't guess. If something is
-unclear, say so.
+Report only facts from files, git and configs. Flag uncertainty. Don't guess.
 
 1. Overview
     - What is this project for?

@@ -5,13 +5,10 @@ agent: planner
 
 Summarize the current state of this project to resume work. Focus on delta, not basics.
 
-If a reference is given by me, use it as resume point. If no reference is given, try to determine
-when I last worked here from commits, AI-chat sessions/history, file mtimes, branches/tags, and
-other sources. If you are not sure about your findings, ask me for the reference instead of assuming
-one.
+Use my reference as the resume point. Otherwise check commits, AI chat history, file mtimes,
+branches, tags and other evidence. If unsure, ask me for the reference.
 
-Be factual. Only report what you find in files, git, and configs. Don't guess. If something is
-unclear, say so.
+Report only facts from files, git and configs. Flag uncertainty. Don't guess.
 
 1. Resume point
     - Uncommitted / untracked changes? Stash list?

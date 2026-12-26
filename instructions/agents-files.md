@@ -21,8 +21,9 @@ relying on chat history:
 
 If a task needs artifacts and no task dir is given, create one with
 `mkdir --parents ./.agent/$(timestamp.sh --no-whitespace)-TASKNAME` (`TASKNAME` in kebab-case).
-Write artifacts as you go. A subagent must read the artifacts it needs before starting and write
-only in its own artifact path.
+Write artifacts as you go. Only the owning parent updates shared state. Preserve verbatim inputs,
+link child reports unchanged and flag stale evidence in state. Children read required artifacts
+first, write only assigned artifacts and return blockers to the parent.
 
 When the task is finished, ask the user whether to remove the task dir. Name it and say what it
 contains, and delete only after an explicit yes.
