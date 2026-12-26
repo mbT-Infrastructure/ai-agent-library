@@ -23,9 +23,13 @@ Rule: init via `repository-template.sh`; do not hand-roll.
 
 ## Per-stack variants
 
+Confirm with the user before deleting any pre-existing files. Only for Android or Docker,
+remove the generated `.devcontainer/` before applying that variant:
+
+    rm --recursive --verbose -- .devcontainer/
+
 ### Android
 
-    rm -rv .devcontainer/
     repository-template.sh builder/build.sh builder/android.sh ci/github/builder
 
 - Compose Empty Activity, package `###DOMAIN_REVERSED###.###APPLICATION_NAME###`, minSdk 28 / target
@@ -34,12 +38,11 @@ Rule: init via `repository-template.sh`; do not hand-roll.
 
 ### Docker
 
-    rm -rv .devcontainer/
     repository-template.sh builder/build.sh builder/docker.sh ci/github/builder docker/container
 
 ### Go
 
-    repository-template.sh --domain ###DOMAIN### builder/build.sh builder/go.sh go
+    repository-template.sh --domain "${DOMAIN:?}" builder/build.sh builder/go.sh go
 
 ### Python
 

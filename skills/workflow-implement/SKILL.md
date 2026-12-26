@@ -18,7 +18,7 @@ Change project files through one writer and an independent review.
 ## Roles
 
 - Source writer by scale in `meta.md`: the orchestrator for `direct`, otherwise `implementer`.
-- `planner`: explores and writes `plan.md` for non-direct work. Read-only.
+- `planner`: explores and returns the non-direct plan. Read-only unless the user requests writing it.
 - `reviewer`: reviews the combined result. Read-only.
 - `verifier`: verifies a risky or disputed acceptance criterion.
 
@@ -28,7 +28,7 @@ Change project files through one writer and an independent review.
 - `direct`: intent and checks in `state.md`.
 - Otherwise `plan.md`: goal, context, scope, files, ordered steps, verification, exclusions,
   and `Candidate splits`.
-- `report.md`: summary, steps, files changed, verification, deviations, follow-ups.
+- `report.md`: see phase 5.
 - `review-X.md`: review findings.
 
 ## Phases
@@ -41,15 +41,19 @@ Change project files through one writer and an independent review.
 2. Plan and execute
     - `direct`: record intent and checks in `state.md`, edit and run checks yourself, then go
       straight to review. Skip `planner`, `plan.md`, and `implementer`.
-    - Otherwise, launch `planner` with the goal, constraints, and `TASK_DIR`. Review `plan.md` for
-      completeness, simplicity, and alignment with `request.md` and `clarify.md`. Request revisions
-      until it passes.
-    - For each approved plan step, launch one `implementer` at a time with the relevant section.
-      Require changed files and checks run. Split oversized steps into sequential substeps in the
+    - Otherwise, give `planner` the goal, constraints and `TASK_DIR`. Save all returned sections
+      including `Candidate splits` to `plan.md` unless the user explicitly authorized the planner
+      to write it there. Review for completeness, simplicity and alignment with `request.md` and
+      `clarify.md`. Request revisions and repeat until approved.
+    - Launch one `implementer` at a time. Assign one step or batch adjacent steps in order.
+      Have the writer read the full plan once per batch. Split oversized steps sequentially in the
       same task folder rather than spawning a child orchestrator by default.
+    - At every scale the writer verifies each step, runs project checks and `static-code-analysis.sh`
+      from repo root, then reports files, checks and results before continuing.
 
 3. Review
-    - Launch `reviewer` on the combined changes and require `review-X.md`.
+    - Launch `reviewer` on the combined changes and read the full `review-X.md`. Request full
+      results if inaccessible. Verify critical and high findings.
     - A child review covers its slice only. Always review the seams at this node.
 
 4. Verify
@@ -66,8 +70,11 @@ Change project files through one writer and an independent review.
 - Only the active writer edits source and fixes confirmed findings or failed checks. Repeat
   review and verification after fixes. Escalate unresolved issues after three review rounds.
 - Every acceptance criterion is verified or explicitly marked unverified.
-- `reviewer` approves before the workflow finishes.
-- No commit, push, or branch change without user approval.
+- `reviewer` approval requires passing checks and no confirmed findings at any severity.
+  Do not finish without approval.
+- Commit, push or change branches only if the plan calls for it and the user explicitly approves.
+  Never deploy unless the plan explicitly requires it. For direct work use the recorded intent
+  in `state.md` as the plan.
 
 ## Splits
 

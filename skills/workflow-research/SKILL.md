@@ -31,15 +31,17 @@ Do not use for a quick fact that one search resolves; answer directly instead.
     - Set scope, freshness, source constraints, and the stopping condition.
 
 2. Decompose
-    - Split into 3-5 independent subquestions. Avoid overlapping searches.
+    - Direct: one bounded question. Assisted: 1-2 specialists. Orchestrated: 3-5 independent
+      subquestions only when broader coverage justifies the cost. Avoid overlapping searches.
     - For each, state the objective, the sources to prefer, and the output format.
 
 3. Fan out
-    - Launch multiple `researcher` in parallel, each with a unique artifact path.
-    - Cap the first wave at five. Run a second wave only for a real gap.
+    - Work directly or launch one `researcher` per question with a unique artifact path.
+      Parallelize independent searches only. Cap each wave at five. Run a second only for a real gap.
     - Start broad, then narrow. Prefer primary sources and record dates.
 
 4. Verify
+    - Read full briefs, requesting full results for failed or inaccessible writes.
     - Use `verifier` on the claims that drive the recommendation, not every sentence.
     - Mark claims `confirmed`, `refuted`, or `unverifiable`.
     - Resolve contradictions explicitly; do not average them.
@@ -51,8 +53,8 @@ Do not use for a quick fact that one search resolves; answer directly instead.
     - Keep a source list with title, URL or `path:line`, date, and credibility note.
 
 6. Report
-    - Write `report.md` with Summary, Question, Method, Answer, Confidence, Sources checked,
-      Contradictions, Open questions, Recommended next step.
+    - Write self-contained `report.md` with Summary, Question, Method, Answer, Confidence,
+      Sources checked, Contradictions, Open questions, Recommended next step.
 
 ## Gates
 

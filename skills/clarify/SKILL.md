@@ -23,25 +23,11 @@ uncertainty remains, and stop only when you and the user can predict the same re
 
 ## Method
 
-Map this as a **design tree**: every decision branches into the decisions that hang off it.
+Track decision dependencies. Each round, ask all ready questions together via the integrated tool, with 2-4 mutually exclusive options, recommended first. Recompute after answers.
 
-Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already
-settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the
-whole frontier in one round.
-
-Use the integrated tool to ask the user. Offer 2-4 mutually exclusive options. Put the recommended
-option first.
-
-Each round the user answers reshape the tree: settled decisions push the frontier outward and
-unblock questions that depended on them. Recompute the frontier and ask the next round. A question
-whose answer depends on another question still open in this round belongs to a _later_ round, not
-this one.
-
-Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the
-environment (filesystem, tools, etc.), dispatch a `researcher` sub-agent to find it. Don't ask the
-user for anything you could look up yourself. Don't block on it: a running exploration is an
-unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report. Ask
-the rest of the frontier now. The _decisions_ are the user's: put each to them and wait.
+Dispatch `researcher` for facts you can look up, not decisions. Run lookups in parallel with
+independent questions. Defer only dependent questions. Leave all decisions to the user and
+record answers verbatim in `clarify.md`.
 
 Silently check the outcome against the request and answers. Reopen branches with
 material gaps, conflicts, or ambiguities. Mark `clarify.md` `confirmed` only when

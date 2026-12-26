@@ -53,5 +53,7 @@ defects, say what you covered and where coverage is weak.
 
 ## Output
 
-Return a short summary and the findings list. If asked to persist, write your assigned
-`TASK_DIR/bugs-<area>.md`. Use a unique path; never write to a sibling's artifact.
+Include a short summary, findings and coverage gaps. If assigned, write the full results to your
+unique `TASK_DIR/bugs-<area>.md`, never a sibling's artifact. Only as a child after a successful
+write accessible to the parent, return just path, counts, blockers and gaps. Otherwise return
+full results, including standalone calls and failed or inaccessible writes.

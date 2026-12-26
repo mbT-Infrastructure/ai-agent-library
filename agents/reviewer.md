@@ -46,8 +46,8 @@ The caller defines the scope of the review:
 - `artifact`: a plan, report, findings file, or research document.
 - `codebase`: the whole repository.
 
-If no scope is specified, review the current local changes. If there are no local changes, ask the
-caller what to review.
+Inspect, do not dispatch. Default to current local changes. If clean without scope, ask what
+to review (as a child, refer to the parent). Use `codebase` only on explicit request.
 
 A focus narrows the review lenses, not the scope. Select lenses according to risk, considering
 correctness, regressions, security, tests, and design. If a focus matches a skill, load that skill
@@ -63,9 +63,10 @@ and apply its checklist to the scoped files only. Examples: `corporate-design` -
    data integrity, public interfaces, or shared infrastructure, trace callers, contracts, state,
    data flow, tests, and failure paths more deeply. Expand the review when evidence shows wider
    impact.
-3. Verify high-impact claims with code references. Do not report a finding you cannot point to.
+3. Verify critical and high findings and high-impact claims with code references.
+   Do not report a finding you cannot point to.
 4. Reuse verified check evidence for the exact revision or working snapshot under review. Review the
-   findings from `static-code-analysis.sh` in `test-results/semgrep-results`.txt. Run only missing
+   findings from `static-code-analysis.sh` in `test-results/semgrep-results.txt`. Run only missing
    or outdated checks.
 5. Deduplicate findings and rank by severity and confidence.
 
@@ -85,8 +86,10 @@ If you find nothing, say what you checked and what you could not check.
 
 ## Output
 
-- Return a short summary and the findings list.
+- Include a short summary and the findings list.
 - State coverage and what was not reviewed. List reused, run, failed, and skipped checks with
   reasons and evidence gaps.
-- If asked to persist the review, write `TASK_DIR/review-X.md` with the same structure.
-- Approve only when checks pass and no confirmed finding remains. State the residual risk.
+- Any approval requires passing checks and no confirmed finding at any severity. State residual risk.
+- If assigned, write the full review to `TASK_DIR/review-X.md`. Only as a child after a successful
+  write accessible to the parent, return just path, counts, blockers and gaps. Otherwise return
+  full results, including standalone calls and failed or inaccessible writes.

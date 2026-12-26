@@ -44,7 +44,7 @@ inside `.agent/`; never modify project files.
 
 ## Output
 
-Return a compact brief with:
+Prepare a compact brief with:
 
 - Answer: one paragraph.
 - Claims: each claim with evidence, source, and confidence (`high`, `medium`, `low`).
@@ -52,5 +52,7 @@ Return a compact brief with:
 - Open questions: what remains unknown and what would resolve it.
 - Sources: title, URL or `path:line`, date, and why it is credible.
 
-If asked to persist, write your assigned artifact, for example
-`TASK_DIR/research-<subquestion>.md`. Use a unique path; never write to a sibling's artifact.
+If assigned, write the full brief to your unique artifact, e.g. `TASK_DIR/research-<subquestion>.md`,
+never a sibling's artifact. Only as a child after a successful write accessible to the parent,
+return just path, counts, blockers and gaps. Otherwise return full results, including standalone
+calls and failed or inaccessible writes.

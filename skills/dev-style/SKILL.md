@@ -7,7 +7,7 @@ description:
 
 # dev-style — Bash / C# formatting and naming
 
-## All languages
+## Both languages
 
 - Indent 4 spaces.
 - A "word" has no internal spaces incl. acronyms → `MyRpc` not `MyRPC`.

@@ -1,6 +1,6 @@
 ---
 name: decider-continue-stop
-description: Decider continuation controller. Call after N tool steps or repeated outputs to pick continue, verify_then_continue, stop_and_report, or escalate and break loops. Use for continuation vs stop loop detection termination control.
+description: After N tool steps or repeated output, pick continue, verify_then_continue, stop_and_report or escalate.
 compatibility: Requires bash, curl, jq; env AI_API_URL, AI_API_KEY, optional AI_DECIDER_MODEL (default decider)
 license: Apache-2.0
 metadata:
@@ -57,11 +57,14 @@ call (this skill uses 1).
   "stop_and_report":"done or stalled, stop and summarize",
   "escalate":"blocked, needs human"}`.
 
-`jq -n` snippet (run from this skill root):
+From this skill root, check the hard cap and stall override before calling. Stop on any error.
 
 ```bash
-STATE_JSON=$(jq -n --arg steps "$STEPS" --arg budget "$BUDGET" '{steps_done:$steps, remaining_budget:$budget}')
-QUESTIONS_JSON=$(jq -n '{q_next:{type:"choice", instructions:"Should the run continue or stop?", criteria:{continue:"progress is being made, keep going", verify_then_continue:"uncertain, verify state before continuing", stop_and_report:"done or stalled, stop and summarize", escalate:"blocked, needs human"}}}")
+set -e
+STATE_JSON=$(jq -n --arg steps "$STEPS" --arg budget "$BUDGET" \
+  --arg last "$LAST_OUTPUTS" --arg signals "$STALL_SIGNALS" '
+  {steps_done:$steps, last_outputs:$last, stall_signals:$signals, remaining_budget:$budget}')
+QUESTIONS_JSON=$(jq -n '{q_next:{type:"choice", instructions:"Should the run continue or stop?", criteria:{continue:"progress is being made, keep going", verify_then_continue:"uncertain, verify state before continuing", stop_and_report:"done or stalled, stop and summarize", escalate:"blocked, needs human"}}}')
 scripts/decide.sh --state "$STATE_JSON" --questions "$QUESTIONS_JSON" > resp.json
 ```
 
@@ -69,9 +72,10 @@ scripts/decide.sh --state "$STATE_JSON" --questions "$QUESTIONS_JSON" > resp.jso
 
 | Condition | Action |
 |---|---|
+| hard step cap reached or stall count `>= 3` (same result 3x) | `stop_and_report` regardless of response |
+| invalid counters, missing/invalid choice or malformed confidence | `stop_and_report` |
 | `confidence` present and `< 0.10` | `verify_then_continue` (verify state, then re-ask) |
-| otherwise | act on the returned `choice` |
-| stall count `>= 3` (same result 3x) | `stop_and_report`, overrides the rows above |
+| otherwise, including absent confidence | act on the returned `choice` |
 
 Single-question call: the returned `choice` (plus `probabilities` if
 present) is the signal. Log choice + confidence/probabilities as receipt.
@@ -90,8 +94,20 @@ present) is the signal. Log choice + confidence/probabilities as receipt.
 
 ## Worked parse example
 
+Use local nonnegative integer counts and normalize `resp.json` to `RESULT_JSON` with `choice`
+and optional numeric `confidence` in [0,1] (local convention). Never discard invalid confidence.
+On normalization or jq failure `stop_and_report`.
+
 ```bash
-# (response already in resp.json from the call above)
-NEXT=$(jq -e -r '.answers.q_next.choice' resp.json)
-echo "next=$NEXT"
+jq -ner --argjson steps "$STEP_COUNT" --argjson cap "$STEP_CAP" --argjson stalls "$STALL_COUNT" \
+  --argjson result "$RESULT_JSON" --argjson questions "$QUESTIONS_JSON" '
+  $result
+  | if any([$steps,$cap,$stalls][]; type!="number" or .<0 or floor!=.)
+       or $steps >= $cap or $stalls >= 3 then "stop_and_report"
+    elif (.choice | type!="string") then "stop_and_report"
+    elif (.choice as $c | $questions.q_next.criteria | has($c) | not) then "stop_and_report"
+    elif has("confidence") | not then .choice
+    elif (.confidence | type!="number" or .<0 or .>1) then "stop_and_report"
+    elif .confidence < 0.10 then "verify_then_continue"
+    else .choice end'
 ```

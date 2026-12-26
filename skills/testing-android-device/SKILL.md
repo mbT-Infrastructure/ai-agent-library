@@ -34,25 +34,33 @@ If it does not exist, create it from this skill's `references/project-guide.md`.
     - `adb -s <serial> install -r <apk>`
     - `adb -s <serial> reverse tcp:<port> tcp:<port>` when the app needs a host-side service
 3. Check availability
-    - Screen on and device unlocked:
-      `adb -s <serial> shell dumpsys trust | sed --silent 's/.*\Delete(deviceLocked=.\),.*/\1/p'`.
-      If locked, ask the user to unlock.
+    - Confirm `adb -s <serial> shell am get-current-user` gives exactly the intended numeric
+      `TARGET_USER`. For dumps with `User ... (id=N, ...` headers, isolate that user's block:
+
+      ```bash
+      set -eo pipefail
+      adb -s "$SERIAL" shell dumpsys trust |
+        awk -v id="${TARGET_USER:?}" '/^[[:space:]]*User / {keep = $0 ~ ("\\(id=" id "[,)]"); n += keep}
+          keep && /deviceLocked=/ {fields += split($0, parts, /deviceLocked=/) - 1; record = $0}
+          END {if (n != 1 || fields != 1) exit 1; print record}' |
+        sed --silent 's/.*\b\(deviceLocked=[01]\),.*/\1/p'
+      adb -s "$SERIAL" shell dumpsys power | grep 'Display Power:'
+      ```
+
+    - Check both pipeline statuses and raw records. Stop on failure, unknown
+      format, missing, duplicate or ambiguous state. Require exactly one `deviceLocked=0` and
+      one `Display Power: state=ON`. If off, wake as below. If locked (`1`), ask the user to
+      unlock. Repeat all availability checks after either action before continuing.
 4. Launch and drive the UI, test and verify
     - `adb -s <serial> shell 'am force-stop <pkg> && am start -n <pkg>/<activity>'` for a clean
       start
     - `adb -s <serial> shell input keyevent 4` (back) to navigate.
-    - Never tap a bare coordinate: `scripts/ui.py --serial <serial> find REGEX` shows the match
-      (`--clickable` for icon-only controls); `scripts/ui.py --serial <serial> tap REGEX` taps the
-      match or its clickable ancestor and exits 1 with `NO CHANGE` when the screen did not change.
-    - Assert after every state-changing action with `--expect`:
-      `scripts/ui.py --serial <serial> tap REGEX --expect REGEX` polls for the marker; for back or
-      app start use `scripts/ui.py --serial <serial> wait REGEX` /
-      `scripts/ui.py --serial <serial> gone REGEX`.
-    - Type into a field: `scripts/ui.py --serial <serial> type REGEX TEXT [--clear] [--enter]` (taps
-      the field, optionally clears it, types and verifies the text).
-    - Inspect a screen with `scripts/ui.py --serial <serial> dump` (`--all`, `--file` or `--raw`) or
-      `scripts/ui.py --serial <serial> parse` a saved dump; `scripts/ui.py --help` lists every
-      command and flag.
+    - Prefix UI commands with `scripts/ui.py --serial <serial>`. Assert every state change.
+      No coordinate taps. Use `tap REGEX --expect NEW_MARKER`, `wait`/`gone` for external actions.
+      `type` verifies visible text (masked fields: length only) before Enter.
+      Assert the resulting screen after Enter too.
+    - `find REGEX` (`--clickable` for icons), `type REGEX TEXT [--clear] [--enter]`, `dump` or
+      `parse` a saved dump. See `--help` for flags.
     - If the build is debuggable, use the app's data file (`run-as <pkg>`) to confirm what the UI
       shows.
 5. Clean up
@@ -86,8 +94,8 @@ setting:
 - The screen sleeps mid-session
     - Check `adb -s <serial> shell settings get system screen_off_timeout`. If it is short ask the
       user for permission to raise it to 30 min. Never use `svc power stayon`.
-    - Run `adb -s <serial> shell input keyevent KEYCODE_WAKEUP`, then the `dumpsys trust` check from
-      step 3, to rewake the screen and check whether it is unlocked.
+    - Run `adb -s <serial> shell input keyevent KEYCODE_WAKEUP`, then repeat step 3 including
+      both trust and power checks. Ask the user to unlock if needed.
 - The soft keyboard hides the target
     - Check `adb -s <serial> shell dumpsys input_method | grep mInputShown` and dismiss the keyboard
       with `adb -s <serial> shell input keyevent 4`.
